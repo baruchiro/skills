@@ -12,7 +12,8 @@ Context (where and with whom), the key moment, a relationship or reaction, a mea
 
 ## Grouping
 - Moment: near-identical versions of one action. Compare and choose a representative. [S: 4, 8; terms are W]
-- Event: several moments that go together. Same day is not same event; judge by place, activity, people and continuity. [W]
+- Event: several moments that go together. Same day is not same event; judge by place, activity, people and continuity. An event is a grouping tool, not a box every photo must fit. [W]
+- Standalone photos are first-class. Not every meaningful photo belongs to an event: a funny expression, an ordinary afternoon at home. These are often the photos people most want to remember. Attach them directly to a chapter or to the chronological sequence, and never invent an event to contain them. [W]
 - Chapter: a theme or period, for orientation. A chapter divider is optional. [W]
 - Chronological order with events grouped inside is a reasonable default for a period album. Growth or comparison themes can pair photos far apart in time, with a short caption. [S: 3, 7, 10 for chronology versus theme; the default is W]
 
