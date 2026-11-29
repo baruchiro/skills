@@ -7,7 +7,7 @@ python3 scripts/steimatzky_search.py "BOOK_TITLE" --mode title
 python3 scripts/steimatzky_search.py "AUTHOR_NAME" --mode author --max-pages 3
 ```
 
-Public entry: https://www.steimatzky.co.il/ . The common entry point returns status=manual_required, complete=false, no network calls and exit 2. Automated search is not implemented. Empty products here means no automated search was performed, not no matching books. This entry point is an explicit capability handoff, not a working search adapter. Follow the manual procedure below.
+Public entry: https://www.steimatzky.co.il/ . `scripts/steimatzky_search.py` reads `/catalogsearch/result/?q=QUERY` (20 cards per page, `&p=N`) and returns title, author, per-format price (print or digital, with the old price when shown), a book flag, the out-of-stock marker and the product URL. Results can include non-books. Prices are online prices, not branch prices or branch stock. Steimatzky's robots.txt disallows this route; the owner decided that a user-requested search made for a person browsing is acceptable, so keep to one search per request (see site-limits.md). The browser procedure below remains the way to verify a main product page. Exit 0 means complete for this one public query; exit 2 means incomplete or blocked, never absence. One search per request, sequential requests two seconds apart, a normal browser user agent, no cookies, logins or CAPTCHA handling, and no retry after a block.
 
 This is a read-only browser procedure for https://www.steimatzky.co.il/, not an executable adapter or a stock API. No account is needed for public search. Do not add to cart, purchase, reserve or sign in as part of a book lookup.
 

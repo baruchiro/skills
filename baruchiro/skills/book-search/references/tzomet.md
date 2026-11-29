@@ -7,7 +7,7 @@ python3 scripts/tzomet_search.py "BOOK_TITLE" --mode title
 python3 scripts/tzomet_search.py "AUTHOR_NAME" --mode author --max-pages 3
 ```
 
-Public entry: https://www.booknet.co.il/ . The common entry point returns status=manual_required, complete=false, no network calls and exit 2. Automated search is not implemented. Empty products here means no automated search was performed, not no matching books. This entry point is an explicit capability handoff, not a working search adapter.
+Public entry: https://www.booknet.co.il/ . `scripts/tzomet_search.py` reads `/חיפוש?q=QUERY` (30 cards per page, `&page=N`) and returns title, author, publisher, price with the format label, the old price when shown and the product URL. Results can include non-books. The card carries no stock text, so availability is `unknown` and the raw card status id is reported; verify on the main product page before saying a copy is available. Exit 0 means complete for this one public query; exit 2 means incomplete or blocked, never absence. One search per request, sequential requests two seconds apart, a normal browser user agent, no cookies, logins or CAPTCHA handling, and no retry after a block.
 
 ## Manual discovery and verification
 

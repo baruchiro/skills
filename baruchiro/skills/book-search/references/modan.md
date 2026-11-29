@@ -7,7 +7,7 @@ python3 scripts/modan_search.py "BOOK_TITLE" --mode title
 python3 scripts/modan_search.py "AUTHOR_NAME" --mode author --max-pages 3
 ```
 
-Public entry: https://www.modan.co.il/ . The common entry point returns status=manual_required, complete=false, no network calls and exit 2. Automated search is not implemented. Empty products here means no automated search was performed, not no matching books. This entry point is an explicit capability handoff, not a working search adapter. Follow the manual procedure below.
+Public entry: https://www.modan.co.il/ . `scripts/modan_search.py` reads the public search page `/AllResultsfulltext?bskeyword=QUERY` (50 cards per page, `&bscrp=N` for later pages) and returns title, author, listed price, the page's analytics price and promotion label, a raw stock marker and the product URL. The stock marker is not proven stock: check the main product page before reporting availability. The site sits behind a Cloudflare bot check that can challenge a script; the script then stops with `incomplete` and a BlockedError and does not retry or bypass it. Use the browser procedure below in that case. Exit 0 means complete for this one public query; exit 2 means incomplete or blocked, never absence. One search per request, sequential requests two seconds apart, a normal browser user agent, no cookies, logins or CAPTCHA handling, and no retry after a block.
 
 This is a read-only browser procedure for https://www.modan.co.il/, not an executable adapter or a stock API. No account is needed for public search. Do not add to cart, purchase, reserve or sign in as part of a book lookup.
 

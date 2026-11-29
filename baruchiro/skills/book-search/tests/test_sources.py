@@ -1,6 +1,5 @@
 """Uniform source entry points and honest capability handoff, offline only."""
 import contextlib
-import importlib
 import io
 import json
 from pathlib import Path
@@ -37,23 +36,6 @@ class SourceStructureTests(unittest.TestCase):
                 self.assertEqual(proc.returncode,0,proc.stderr)
                 for flag in ['--mode','--max-pages','--output']:
                     self.assertIn(flag,proc.stdout)
-
-    def test_manual_sources_are_explicit_incomplete_no_network_and_not_absence(self):
-        for source in ['evrit','modan','steimatzky','tzomet']:
-            module = importlib.import_module(source+'_search')
-            with patch('urllib.request.urlopen', side_effect=AssertionError('no network')):
-                for mode in ['title','author']:
-                    result = module.search('Synthetic query',mode)
-                    self.assertEqual(result['status'],'manual_required')
-                    self.assertFalse(result['complete'])
-                    self.assertEqual(result['products'],[])
-                    self.assertTrue(result['errors'])
-                    self.assertNotIn('total', result)
-                    out=io.StringIO()
-                    with contextlib.redirect_stdout(out):
-                        code=common.run_cli(source,module.search,['Synthetic query','--mode',mode])
-                    self.assertEqual(code,2)
-                    self.assertEqual(json.loads(out.getvalue())['status'],'manual_required')
 
     def test_common_envelope_on_all_source_success_or_failure(self):
         required={'provider','query','mode','checked_at','capability','reference','entry_url','status','complete','products','count','errors'}

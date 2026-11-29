@@ -9,21 +9,21 @@
   "evrit": {
     "name": "עברית / e-vrit",
     "entry_url": "https://www.e-vrit.co.il/",
-    "capability": "manual_required",
+    "capability": "scripted_search",
     "script": "scripts/evrit_search.py",
     "reference": "references/evrit.md"
   },
   "steimatzky": {
     "name": "סטימצקי / Steimatzky",
     "entry_url": "https://www.steimatzky.co.il/",
-    "capability": "manual_required",
+    "capability": "scripted_search",
     "script": "scripts/steimatzky_search.py",
     "reference": "references/steimatzky.md"
   },
   "tzomet": {
     "name": "צומת ספרים / Tzomet Sfarim",
     "entry_url": "https://www.booknet.co.il/",
-    "capability": "manual_required",
+    "capability": "scripted_search",
     "script": "scripts/tzomet_search.py",
     "reference": "references/tzomet.md"
   },
@@ -44,7 +44,7 @@
   "modan": {
     "name": "מודן / Modan",
     "entry_url": "https://www.modan.co.il/",
-    "capability": "manual_required",
+    "capability": "scripted_search",
     "script": "scripts/modan_search.py",
     "reference": "references/modan.md"
   }
