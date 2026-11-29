@@ -59,7 +59,7 @@ def search(query, mode='title', max_pages=3, reader=None):
     reader = reader or WebReader({HOST})
     base = f'{BASE}AllResultsfulltext?bskeyword={quote(query)}'
     out = {'search_url': base, 'pages': 0, 'products': [], 'complete': False, 'errors': [],
-           'note': 'formats[].price is the listed price; datalayer_price is the page analytics price, which reflects the promotion label when one is shown. stock_marker is a raw hidden site value, not proof of physical stock.'}
+           'note': 'formats[].price is the listed price; datalayer_price is the page analytics price, which can differ on promoted items. Neither is verified as the price paid. stock_marker is a raw hidden site value, not proof of physical stock.'}
     seen, total = set(), None
     for page_no in range(1, max_pages + 1):
         try:
