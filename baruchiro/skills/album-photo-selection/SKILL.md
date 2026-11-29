@@ -1,7 +1,7 @@
 ---
 name: album-photo-selection
 description: "Use when guiding someone through choosing, grouping and sequencing photos for a printed album."
-version: 0.2.0
+version: 0.1.0
 author: Baruch Odem (baruchiro), Instinct
 license: MIT
 ---
