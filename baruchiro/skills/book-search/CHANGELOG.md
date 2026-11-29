@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.3
+
+- Use one sources.json registry and identical per-source reference/search-script layout for all seven sources; split OverDrive and Storytel into independent source implementations with shared internal transport only.
+- Add the common CLI/result contract (exit 2 for incomplete or blocked results). Preserve the Rebooks API and existing partial e-vrit verification.
+- Add read-only search scripts for Modan, Steimatzky, e-vrit and Tzomet Sfarim with offline fixture tests: one search per request, sequential, browser user agent, no logins or CAPTCHA handling, and a blocked (incomplete) result when a site's bot protection challenges the script. Prices and website markers only; Tzomet availability is unknown and the e-vrit library marker still needs the browser procedure.
+- Add Modan as a seventh source (search script, browser procedure, offline tests) and replace the Steimatzky reference with the fuller browser procedure (print vs digital price, product vs catalog price, robots note, branch prices). This supersedes PRs #15 and #16.
+
+- Add deterministic read-only public catalog search for Israel Digital / OverDrive / Libby and Storytel Israel with structured JSON, identity/language/format fields, public copy/access markers and unverified personal entitlement.
+- Enforce robots, fixed hosts/paths, bounded pagination, rate spacing and explicit partial/error results; preserve completed records on later failures. No accounts, loans or downloads.
+- Keep all supported sources together, retain existing e-vrit coverage, add synthetic regressions and regenerate the manifest.
+- Align shared plugin/marketplace metadata at 0.16.0.
+
 ## 0.2.0
 - Added a dedicated e-vrit browser procedure for title/author discovery, exact book/volume identity, separate digital/audio/print formats and the literal `ספריה ציבורית דיגיטלית` marker.
 - Require rendered main-book details, allow asynchronous details to finish loading, distinguish unknown from a missing marker, and keep library-specific account/quota information outside the public package.

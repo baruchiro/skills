@@ -11,3 +11,21 @@ The initial URL is hostname-checked, but urllib follows redirects without rechec
 Parser limits: Hebrew search heading expected; theme-specific title, author and price markup remains required. HTML-aware div matching bounds extracted metadata to the product card/main product, but malformed card markup raises an error. Only instock/outofstock markers are recognized. Unknown stock remains `unknown`; malformed/blocked pages usually raise ValueError. An explicit empty marker is required for empty results, but fixtures do not prove immunity to every soft-block page. Independently verify main product identity and stock; related recommendation cards must not supply availability.
 
 A broad live title search timed out in preparation. Offline tests passing does not establish current live search reliability. macOS and Windows are intended by stdlib-only implementation but were not exercised. Website data, cover images, inventory and terms are not covered by the code's MIT license and are not bundled.
+
+## Modan
+
+The small browser check on 2026-11-18 used Modan's visible public search field and main product pages, not a private API. The observed https://www.modan.co.il/robots.txt disallows a number of legacy/internal paths, including advanced-search variants, account/cart/print routes, office files and PDFs. Do not infer that these exclusions authorize bulk access elsewhere. Terms permitting automated crawling were not established. `modan_search.py` reads the public search page, covered by the same owner decision (2026-11-29): one small search per request. The site uses a Cloudflare bot check. When it challenges a script, the script returns an incomplete result with a blocked error; it never retries, solves or works around the check. Use the [Modan procedure](modan.md) in a real browser then.
+
+## Steimatzky
+
+The small browser check on 2026-11-19 used Steimatzky's visible public search field and main product pages, not a private API. The observed https://www.steimatzky.co.il/robots.txt generally allows `/` but disallows the search-results route (`/catalogsearch/result/` and any `?q=` URL) along with promo, wishlist, filter-parameter and admin paths. `steimatzky_search.py` reads that search route anyway. The owner (Baruch) decided on 2026-11-29 that a user-requested search acts for a person browsing, so the robots disallow is not a blocker for one small search per request. Keep it to that: no bulk queries, no parallel requests, no filter-parameter or wishlist paths. Terms permitting automated crawling were not established. Stop on denial or rate limiting.
+
+## Public catalog script
+
+`overdrive_search.py` and `storytel_search.py` checks robots per fixed host, sends no cookies or credentials, uses sequential GETs and at least two-second spacing, restricts redirect destinations, and returns partial/error JSON with exit 2. OverDrive page-parameter pagination is not fetched because observed robots disallows it. Storytel follows opaque public search tokens up to the caller's cap. No denied/rate-limited request is retried. The undocumented public endpoint and embedded JSON can change; missing schema is an error, not absence. See [OverDrive reference](overdrive.md) and [Storytel reference](storytel.md).
+
+## Store search scripts (Modan, Steimatzky, e-vrit, Tzomet)
+
+`modan_search.py`, `steimatzky_search.py`, `evrit_search.py` and `tzomet_search.py` share `_web_common.py`: fixed host per script, https only, sequential requests at least two seconds apart, a normal browser user agent, no cookies or credentials, same-host redirects only, an 8 MB cap, and no retries. HTTP 401/403/429/503 or a bot-challenge page ends the run as blocked. They do not log in, handle CAPTCHAs or buy or reserve anything. Run one search per user request.
+
+e-vrit has no HTML search page; its own search box calls `POST /api/search`, which robots.txt disallows. The script uses that call under the owner decision above, then reads at most `--max-pages` main product pages for price and availability. Booknet (Tzomet) robots.txt does not disallow `/חיפוש`, but it disallows `/author*`, which the script does not fetch. Markup is not a supported API and can change: unrecognised pages are errors, not empty results. Fixtures in the tests are fictional pages in each site's observed markup. Offline tests do not prove current live reliability.

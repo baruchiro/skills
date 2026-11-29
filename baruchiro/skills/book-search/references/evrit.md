@@ -1,5 +1,16 @@
 # עברית / e-vrit: search, formats and public-library marker
 
+## Search entry point
+
+```sh
+python3 scripts/evrit_search.py "BOOK_TITLE" --mode title
+python3 scripts/evrit_search.py "AUTHOR_NAME" --mode author --max-pages 3
+```
+
+`scripts/evrit_search.py` sends the same suggestion request the site's own search box sends (POST `https://www.e-vrit.co.il/api/search`, JSON `{"q": QUERY}`) and returns candidate products with title, author, publisher and product URL. Treat the list as complete only when the number returned equals the number the site declares. Price and availability are not in that response: the script reads the first `--max-pages` product pages (default 3) with the JSON-LD verifier (`scripts/evrit_verify.py`) and marks the rest `detail: not_fetched`. That read gives one price and availability for the main sku, not separate digital, audio and print prices. The `ספריה ציבורית דיגיטלית` public-library marker needs a rendered page: it stays unknown from the script and is not equivalent to a missing marker, so follow the browser procedure below for it before any recommendation. The `/api/` path is disallowed by robots.txt; the owner decided that a search made for a person browsing is acceptable, so keep to one search per request. Legacy explicit product and author-URL calls through evrit_search.py remain compatible. Exit 0 means complete for this one public query; exit 2 means incomplete or blocked, never absence. One search per request, sequential requests two seconds apart, a normal browser user agent, no cookies, logins or CAPTCHA handling, and no retry after a block.
+
+## Manual discovery
+
 This is a read-only procedure using the agent's `web_search`, `web_extract` and browser tools, not a Python adapter or a lending API. Use it when the requested store is עברית, including when checking whether a digital book carries the public-library marker. Search needs no account. Never purchase, redeem a code, reserve or email a library without separate authorization.
 
 ## Search and identify
