@@ -8,11 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
 
 from .analyze import DEFAULT_BLUR_THRESHOLD, suggest_keeper, when
-from .store import DECISIONS, members_version, now, sha256_file
-
-
-class UserError(Exception):
-    pass
+from .store import DECISIONS, UserError, members_version, now, sha256_file
 
 
 def _group_rows(store, g):
@@ -123,11 +119,11 @@ def present(store, project, kind=None, group_key=None):
             "suggested": (r["id"] == keeper) if keeper else None,
             "copies": store.db.execute("SELECT COUNT(*) FROM occurrences WHERE asset_id=?",
                                        (r["id"],)).fetchone()[0]})
-    why = {"similar": "תמונות דומות מאוד (pHash)", "blurry": "חשד לטשטוש",
-           "sequence": "רצף לפי זמן צילום"}[g["kind"]]
+    why = {"similar": "very similar photos (pHash)", "blurry": "suspected blur",
+           "sequence": "shots in capture-time order"}[g["kind"]]
     return {"group": g["key"], "kind": g["kind"], "why": why, "version": ver,
             "presentation_id": pid, "contact_sheet": str(sheet), "items": items,
-            "groups_pending": len(pend), "note": "הצעות בלבד; שום קובץ לא נמחק או הוזז"}
+            "groups_pending": len(pend), "note": "suggestions only; no file is deleted or moved"}
 
 
 def _positions(s):
@@ -137,11 +133,14 @@ def _positions(s):
     for part in str(s).replace(" ", "").split(","):
         if not part:
             continue
-        if "-" in part:
-            a, b = part.split("-")
-            out.extend(range(int(a), int(b) + 1))
-        else:
-            out.append(int(part))
+        try:
+            if "-" in part:
+                a, b = part.split("-")
+                out.extend(range(int(a), int(b) + 1))
+            else:
+                out.append(int(part))
+        except ValueError:
+            raise UserError(f"invalid position {part!r}: use numbers like 1,3 or ranges like 2-4") from None
     return out
 
 

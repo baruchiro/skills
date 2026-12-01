@@ -1,32 +1,63 @@
-# photocull
+# photo-triage
 
-Local photo intake and conversational culling. Baruch downloads photos once from the Google Photos
-UI into a folder; everything after that is local: no Google, no OAuth, no network.
+Cull a big folder of photos in chat. The assistant imports the folder, finds exact duplicates, blurry shots and near-identical groups, shows one group at a time with a contact sheet, and records what you keep or skip. Everything runs locally: no accounts, no network, and your original photos are never changed.
+
+## Install
 
 ```
-python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Pillow, numpy
-python -m photocull --state ~/photo-cull-state ingest ~/Downloads/photos
-python -m photocull analyze
-python -m photocull next                          # one group + contact sheet image
-python -m photocull decide GROUP --keep 1,3 --skip 2 --undecided 4
-python -m photocull undo
-python -m photocull status
-python -m photocull export ~/photos-keep          # copies kept photos + manifest.json + upload-list.txt
-python -m photocull backup ~/backup/index.sqlite3
+/plugin marketplace add baruchiro/skills
+/plugin install photo-triage@skills
 ```
-(Debian without `python3-venv`: `python3 -m venv --without-pip .venv`, then bootstrap with get-pip.py.)
 
-Options: `--project NAME` (decisions are per project), `PHOTOCULL_STATE` env var.
-Tests: `.venv/bin/python -m unittest discover -s tests` (synthetic images only).
-Chat skill: `skill/photo-triage/SKILL.md`. Design notes and defaults: `docs/DESIGN.md`.
+## Requirements
+
+* Python 3 with `venv` (on Debian/Ubuntu: `python3-venv`).
+* Pillow and numpy. The skill creates `~/.photocull-venv` and installs `requirements.txt` there on first use; set `PHOTOCULL_VENV` to use another location.
+* Disk space for the state folder: it keeps one copy of every imported photo (about the size of the source folder).
+* HEIC/RAW files are stored but cannot be reviewed (no codec); videos and other files are ignored.
+
+## Use
+
+Ask in chat, for example "help me cull my photos in ~/Downloads/trip". If you name no folder, the skill checks `~/Downloads`, `~/Pictures` and `~/Desktop`, uses the only one with photos, or asks you to choose. It then:
+
+1. imports and analyzes the folder (counts only),
+2. shows one group at a time and asks what to keep, skip or leave undecided,
+3. resumes where you stopped (decisions are stored on disk), supports undo,
+4. exports the kept photos to a new folder with a `manifest.json` and `upload-list.txt`.
+
+Folders: state in `$PHOTOCULL_STATE` (default `~/photo-cull-state`), export in `~/photos-keep` unless you choose otherwise. `--project NAME` keeps separate reviews apart.
+
+An optional month-by-month workflow built on this tool is in [docs/PROCESS.md](docs/PROCESS.md) (Hebrew). Defaults and design: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Command line
+
+The tool can also be used without the assistant. Every command prints JSON.
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m photocull --state ~/photo-cull-state ingest ~/Downloads/photos
+.venv/bin/python -m photocull analyze
+.venv/bin/python -m photocull next                          # one group + contact sheet image
+.venv/bin/python -m photocull decide GROUP --keep 1,3 --skip 2 --undecided 4
+.venv/bin/python -m photocull undo
+.venv/bin/python -m photocull status
+.venv/bin/python -m photocull export ~/photos-keep
+.venv/bin/python -m photocull backup ~/backup/index.sqlite3
+```
+
+Tests (synthetic images only): `.venv/bin/python -m unittest discover -s tests`. To generate a sample folder: `.venv/bin/python tests/make_synthetic.py NEW_DIR` (refuses a non-empty directory).
 
 ## Safety
-* Source folder is read-only for this tool: nothing is deleted, moved or rewritten (tested by
-  hashing the whole tree before/after). State dir may not be inside the source dir or vice versa.
-* New bytes are copied once to `state/library/` (content-addressed, copy verified by sha256);
-  all later work and export use those copies.
+
+* The source folder is read-only for this tool: nothing is deleted, moved or rewritten (tested by hashing the whole tree before and after). The state folder may not be inside the source folder or vice versa.
+* New bytes are copied once into the state folder (content-addressed, verified by sha256); all later work and export use those copies.
 * Analysis only suggests groups. Decisions come only from `decide`.
 
-License: MIT (see LICENSE). Ideas (EXIF/time, pHash) are inspired by g13n/photo-cull (MIT,
-Copyright 2026 Gopalarathnam Venkatesan); no code was copied. Its keeper-selection model,
-auto-reject and filename-based identity were deliberately not adopted.
+## Known limits
+
+* Thresholds (pHash distance 6, blur 50) were checked on synthetic images only; try them on a small sample of your own photos first and adjust with `analyze --phash-distance N --blur-threshold X`.
+* Memory use of similarity grouping is bounded (blockwise comparison), but time still grows with the square of the number of photos.
+* The contact sheet shows thumbnails, so blur is hard to judge on them.
+* Never commit photos or state folders to a repository.
+
+License: MIT, see the repository `LICENSE`. Ideas (EXIF/time, pHash) are inspired by g13n/photo-cull (MIT, Copyright 2026 Gopalarathnam Venkatesan); no code was copied. Its keeper-selection model, auto-reject and filename-based identity were deliberately not adopted.

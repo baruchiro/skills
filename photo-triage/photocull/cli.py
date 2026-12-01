@@ -7,7 +7,7 @@ import sys
 from . import analyze as an
 from . import ingest as ing
 from . import session as ss
-from .store import LockedError, Store
+from .store import LockedError, Store, UserError
 
 DEFAULT_STATE = os.environ.get("PHOTOCULL_STATE", os.path.expanduser("~/photo-cull-state"))
 
@@ -38,6 +38,8 @@ def main(argv=None):
             if a.cmd == "ingest":
                 out = ing.ingest(st, a.source)
             elif a.cmd == "analyze":
+                if a.sequence_size < 1:
+                    raise UserError("--sequence-size must be a positive integer")
                 n, bad = an.analyze_assets(st, a.force)
                 out = {"analyzed": n, "failed": bad,
                        "groups": an.build_groups(st, a.phash_distance, a.blur_threshold, a.sequence_size)}
@@ -55,7 +57,7 @@ def main(argv=None):
                 out = {"backup": str(st.backup(a.dest))}
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return 0
-    except (ss.UserError, LockedError) as e:
+    except (UserError, LockedError) as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
         return 2
 

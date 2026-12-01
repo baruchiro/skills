@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from photocull import analyze as an  # noqa: E402
 from photocull import ingest as ing  # noqa: E402
 from photocull import session as ss  # noqa: E402
-from photocull.store import LockedError, Store  # noqa: E402
+from photocull.store import LockedError, Store, UserError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -159,8 +159,13 @@ class TestIngest(Base):
 
     def test_refuses_nested_state_dir(self):
         with Store(self.dl / "state") as st:
-            with self.assertRaises(SystemExit):
+            with self.assertRaises(UserError):
                 ing.ingest(st, self.dl)
+
+    def test_cli_reports_bad_source_as_json_error(self):
+        rc, err = self.cli("ingest", str(self.dl / "missing"))
+        self.assertEqual(rc, 2)
+        self.assertIn("error", err)
 
     def test_single_writer_lock(self):
         with Store(self.state):
@@ -203,6 +208,49 @@ class TestAnalyze(Base):
             self.assertEqual((n1, n2), (13, 0))
             an.analyze_assets(st, force=True)
             self.assertEqual(first, [tuple(r) for r in st.db.execute("SELECT id,phash,sharpness FROM assets ORDER BY id")])
+
+    def test_similar_clusters_find_close_hashes_across_blocks(self):
+        items = [(i, f"{i:016x}") for i in range(1, 8)] + [(100, "ffffffffffffffff")]
+        old_block = an._BLOCK_CELLS
+        an._BLOCK_CELLS = 16
+        try:
+            clusters = an.similar_clusters(items, 3)
+        finally:
+            an._BLOCK_CELLS = old_block
+        self.assertEqual([sorted(c) for c in clusters], [[1, 2, 3, 4, 5, 6, 7]])
+
+    def test_oversized_similar_cluster_leaves_no_asset_unreviewable(self):
+        with Store(self.state) as st:
+            for n in (13, 25):
+                st.db.execute("DELETE FROM assets")
+                st.db.execute("DELETE FROM groups")
+                for i in range(n):
+                    st.db.execute(
+                        "INSERT INTO assets(sha256,status,phash,sharpness,taken_at,analysis_version) "
+                        "VALUES(?,?,?,?,?,?)",
+                        (f"{i:064x}", "ok", f"{i:016x}", 500.0, f"2024-01-01T00:00:{i:02d}", 1))
+                an.build_groups(st)
+                members = [m for r in st.db.execute("SELECT members FROM groups WHERE active=1")
+                           for m in json.loads(r[0])]
+                self.assertEqual(sorted(members), sorted(set(members)))
+                self.assertEqual(len(members), n)
+
+    def test_transient_read_error_is_retried_not_marked_unreadable(self):
+        orig = an.load_gray
+        def flaky(path):
+            raise OSError(5, "I/O error")
+        an.load_gray = flaky
+        try:
+            with Store(self.state) as st:
+                ing.ingest(st, self.dl)
+                an.analyze_assets(st)
+                self.assertEqual(st.db.execute(
+                    "SELECT COUNT(*) FROM assets WHERE status='unreadable'").fetchone()[0], 1)
+        finally:
+            an.load_gray = orig
+        with Store(self.state) as st:
+            n, _ = an.analyze_assets(st)
+            self.assertEqual(n, 13)
 
     def test_flat_image_gets_no_hash(self):
         self.assertIsNone(an.phash(__import__("numpy").full((64, 64), 128.0)))
@@ -295,6 +343,25 @@ class TestSession(Base):
         self.assertEqual(rc, 2)
         rc, ok = self.cli("decide", g["group"], "--keep", "2", "--rest", "skip")
         self.assertEqual(ok["left_unreviewed_in_group"], [])
+
+    def test_malformed_input_is_a_json_error(self):
+        self.prep()
+        rc, g = self.cli("next", "--kind", "similar")
+        rc, err = self.cli("decide", g["group"], "--keep", "x")
+        self.assertEqual(rc, 2)
+        rc, err = self.cli("decide", g["group"], "--keep", "1-")
+        self.assertEqual(rc, 2)
+        rc, err = self.cli("analyze", "--sequence-size", "0")
+        self.assertEqual(rc, 2)
+        rc, err = self.cli("analyze", "--sequence-size", "-1")
+        self.assertEqual(rc, 2)
+
+    def test_backup_refuses_live_index(self):
+        self.prep()
+        rc, err = self.cli("backup", str(self.state / "index.sqlite3"))
+        self.assertEqual(rc, 2)
+        rc, err = self.cli("backup", str(self.state / "index.sqlite3-wal"))
+        self.assertEqual(rc, 2)
 
     def test_projects_are_independent(self):
         self.prep()

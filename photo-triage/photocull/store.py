@@ -65,6 +65,10 @@ class LockedError(RuntimeError):
     pass
 
 
+class UserError(Exception):
+    pass
+
+
 class Store:
     def __init__(self, state_dir):
         self.dir = Path(state_dir).expanduser().resolve()
@@ -167,8 +171,12 @@ class Store:
 
     def backup(self, dest):
         dest = Path(dest)
-        dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(".tmp")
+        live = {(self.dir / name).resolve()
+                for name in ("index.sqlite3", "index.sqlite3-wal", "index.sqlite3-shm")}
+        if dest.resolve() in live or tmp.resolve() in live:
+            raise UserError("backup destination must not be the live index or its WAL/SHM files")
+        dest.parent.mkdir(parents=True, exist_ok=True)
         out = sqlite3.connect(tmp)
         with out:
             self.db.backup(out)

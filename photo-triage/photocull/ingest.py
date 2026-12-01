@@ -10,7 +10,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .store import now, sha256_file
+from .store import UserError, now, sha256_file
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
 UNSUPPORTED_IMAGE_EXT = {".heic", ".heif", ".avif", ".dng", ".cr2", ".nef", ".arw"}
@@ -86,9 +86,9 @@ def read_metadata(path: Path, sidecar_of: Path = None, mtime: float = None):
 def ingest(store, source_dir):
     src = Path(source_dir).expanduser().resolve()
     if not src.is_dir():
-        raise SystemExit(f"source is not a directory: {src}")
+        raise UserError(f"source is not a directory: {src}")
     if _is_within(store.dir, src) or _is_within(src, store.dir):
-        raise SystemExit("state dir and source dir must not contain each other")
+        raise UserError("state dir and source dir must not contain each other")
     db = store.db
     with store.tx():
         bid = db.execute("INSERT INTO batches(source_dir,started) VALUES(?,?)",

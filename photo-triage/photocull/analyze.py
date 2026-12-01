@@ -79,20 +79,31 @@ def analyze_assets(store, force=False):
             n += 1
         except Exception as e:
             bad += 1
+            if isinstance(e, OSError) and e.errno is not None:
+                continue  # transient I/O failure: asset stays 'ok' and the next run retries it
             with store.tx():
                 db.execute("UPDATE assets SET status='unreadable',status_detail=? WHERE id=?",
                            (f"{type(e).__name__}: {e}"[:200], r["id"]))
     return n, bad
 
 
-def _hamming_matrix(vals):
+_POPCOUNT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+_BLOCK_CELLS = 1 << 21
+
+
+def _close_pairs(vals, max_dist):
+    """Yield (i, j), i < j, with pHash Hamming distance <= max_dist, in memory-bounded blocks."""
     arr = np.array([int(v, 16) for v in vals], dtype=np.uint64)
-    out = np.zeros((len(arr), len(arr)), dtype=np.uint8)
-    for i in range(len(arr)):
-        x = arr ^ arr[i]
-        # popcount of uint64 via byte view
-        out[i] = np.unpackbits(x.view(np.uint8).reshape(-1, 8), axis=1).sum(axis=1)
-    return out
+    n = len(arr)
+    block = max(1, _BLOCK_CELLS // n)
+    for lo in range(0, n, block):
+        hi = min(n, lo + block)
+        x = arr[lo:hi, None] ^ arr[None, lo:]
+        dist = _POPCOUNT[x.view(np.uint8).reshape(hi - lo, n - lo, 8)].sum(axis=2, dtype=np.uint8)
+        rows, cols = np.nonzero(dist <= max_dist)
+        for r, c in zip(rows, cols):
+            if c > r:
+                yield lo + int(r), lo + int(c)
 
 
 def similar_clusters(items, max_dist):
@@ -100,7 +111,6 @@ def similar_clusters(items, max_dist):
     if len(items) < 2:
         return []
     ids = [i for i, _ in items]
-    dist = _hamming_matrix([h for _, h in items])
     parent = list(range(len(ids)))
 
     def find(x):
@@ -108,9 +118,8 @@ def similar_clusters(items, max_dist):
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
-    close = np.argwhere(np.triu(dist <= max_dist, k=1))
-    for a, b in close:
-        ra, rb = find(int(a)), find(int(b))
+    for a, b in _close_pairs([h for _, h in items], max_dist):
+        ra, rb = find(a), find(b)
         if ra != rb:
             parent[rb] = ra
     clusters = {}
@@ -139,7 +148,7 @@ def build_groups(store, phash_distance=DEFAULT_PHASH_DISTANCE,
         for part in _chunks(cl, MAX_GROUP):
             if len(part) >= 2:
                 groups.append(("similar", part))
-        used.update(cl)
+                used.update(part)
     blurry = sorted((a["id"] for a in assets if a["sharpness"] is not None
                      and a["sharpness"] < blur_threshold and a["id"] not in used),
                     key=lambda i: by_id[i]["sharpness"])

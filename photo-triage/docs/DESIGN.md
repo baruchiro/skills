@@ -35,4 +35,4 @@ the old exported file is reported as stale and never deleted. Refuses a destinat
 source folder or the state dir. Google album: Baruch uploads that folder manually.
 
 ## Not done / limits
-See MISSING.md.
+See "Known limits" in the plugin README.
