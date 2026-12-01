@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
-from .analyze import DEFAULT_BLUR_THRESHOLD, suggest_keeper, when
+from .analyze import blur_threshold_of, suggest_keeper, when
 from .store import DECISIONS, UserError, members_version, now, sha256_file
 
 
@@ -106,7 +106,8 @@ def present(store, project, kind=None, group_key=None):
     sheet = store.dir / "cache" / "sheets" / f"{g['key']}-{pid}.jpg"
     _sheet(store, rows, range(1, len(rows) + 1), sheet)
     states = store.asset_states(project)
-    keeper = suggest_keeper(rows) if g["kind"] == "similar" else None
+    blur_threshold = blur_threshold_of(g["algo"])
+    keeper = suggest_keeper(rows, blur_threshold) if g["kind"] == "similar" else None
     items = []
     for n, r in enumerate(rows, 1):
         s = states.get(r["id"], {"decision": "undecided", "reviewed": False})
@@ -114,7 +115,7 @@ def present(store, project, kind=None, group_key=None):
             "pos": n, "asset_id": r["id"], "taken": when(r["taken_at"]),
             "size": f"{r['width']}x{r['height']}", "bytes": r["size"],
             "sharpness": round(r["sharpness"] or 0, 1),
-            "blurry_suspect": (r["sharpness"] or 0) < DEFAULT_BLUR_THRESHOLD,
+            "blurry_suspect": (r["sharpness"] or 0) < blur_threshold,
             "current": s["decision"] if s["reviewed"] else "unreviewed",
             "suggested": (r["id"] == keeper) if keeper else None,
             "copies": store.db.execute("SELECT COUNT(*) FROM occurrences WHERE asset_id=?",
@@ -126,7 +127,7 @@ def present(store, project, kind=None, group_key=None):
             "groups_pending": len(pend), "note": "suggestions only; no file is deleted or moved"}
 
 
-def _positions(s):
+def _positions(s, size):
     if not s:
         return []
     out = []
@@ -134,13 +135,17 @@ def _positions(s):
         if not part:
             continue
         try:
-            if "-" in part:
-                a, b = part.split("-")
-                out.extend(range(int(a), int(b) + 1))
-            else:
-                out.append(int(part))
+            first, sep, last = part.partition("-")
+            a = int(first)
+            b = int(last) if sep else a
         except ValueError:
             raise UserError(f"invalid position {part!r}: use numbers like 1,3 or ranges like 2-4") from None
+        for p in (a, b):
+            if not 1 <= p <= size:
+                raise UserError(f"position {p} out of range 1..{size}")
+        if b < a:
+            raise UserError(f"invalid range {part!r}: start is after end")
+        out.extend(range(a, b + 1))
     return out
 
 
@@ -157,9 +162,7 @@ def decide(store, project, group_key, keep=None, skip=None, undecided=None, rest
     ids = json.loads(pres["members"])
     chosen = {}
     for dec, spec in (("keep", keep), ("skip", skip), ("undecided", undecided)):
-        for p in _positions(spec):
-            if not 1 <= p <= len(ids):
-                raise UserError(f"position {p} out of range 1..{len(ids)}")
+        for p in _positions(spec, len(ids)):
             if p in chosen and chosen[p] != dec:
                 raise UserError(f"position {p} given two decisions")
             chosen[p] = dec

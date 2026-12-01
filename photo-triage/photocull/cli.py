@@ -9,11 +9,16 @@ from . import ingest as ing
 from . import session as ss
 from .store import LockedError, Store, UserError
 
+
+class _JsonArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise UserError(message)
+
 DEFAULT_STATE = os.environ.get("PHOTOCULL_STATE", os.path.expanduser("~/photo-cull-state"))
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="photocull")
+    ap = _JsonArgumentParser(prog="photocull")
     ap.add_argument("--state", default=DEFAULT_STATE, help="durable state dir (index + library copies)")
     ap.add_argument("--project", default="default")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -32,8 +37,8 @@ def main(argv=None):
     p = sub.add_parser("undo"); p.add_argument("--count", type=int, default=1)
     p = sub.add_parser("export"); p.add_argument("dest")
     p = sub.add_parser("backup"); p.add_argument("dest")
-    a = ap.parse_args(argv)
     try:
+        a = ap.parse_args(argv)
         with Store(a.state) as st:
             if a.cmd == "ingest":
                 out = ing.ingest(st, a.source)

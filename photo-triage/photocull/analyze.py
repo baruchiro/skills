@@ -172,6 +172,16 @@ def build_groups(store, phash_distance=DEFAULT_PHASH_DISTANCE,
     return {k: sum(1 for g in groups if g[0] == k) for k in order}
 
 
+def blur_threshold_of(algo):
+    for part in (algo or "").split(":")[1:]:
+        if part.startswith("b"):
+            try:
+                return float(part[1:])
+            except ValueError:
+                break
+    return DEFAULT_BLUR_THRESHOLD
+
+
 def suggest_keeper(rows, blur_threshold=DEFAULT_BLUR_THRESHOLD):
     """Suggestion only: sharp first, then resolution, then sharpness."""
     def score(r):

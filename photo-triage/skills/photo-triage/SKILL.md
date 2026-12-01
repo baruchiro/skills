@@ -5,7 +5,7 @@ description: "Use when the user wants to cull, sort or clean up a folder of phot
 
 # photo-triage
 
-Conversational photo culling with the local `photocull` tool. Everything runs on this machine: no network, no accounts, and the source folder is never modified. Every `photocull` command prints JSON. Reply in the user's language.
+Conversational photo culling with the local `photocull` tool. Everything runs on this machine: no accounts, no uploads, the source folder is never modified, and the only network use is the one-time `pip install` in Setup. Every `photocull` command prints JSON. Reply in the user's language.
 
 ## Setup (once per machine)
 

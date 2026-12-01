@@ -45,7 +45,10 @@ def _sidecar_time(path: Path):
 
 
 def read_metadata(path: Path, sidecar_of: Path = None, mtime: float = None):
-    """Return dict(width,height,taken_at,taken_src,status,detail). Never raises.
+    """Return dict(width,height,taken_at,taken_src,status,detail).
+
+    Permanent decode failures are reported as status 'unreadable'; transient I/O errors (OSError
+    with an errno) are re-raised so the file is recorded as an ingest error and retried next run.
 
     Time priority: EXIF DateTimeOriginal > sidecar json > EXIF DateTime > file mtime.
     `sidecar_of`/`mtime` refer to the original download file (the library copy has neither).
@@ -67,6 +70,8 @@ def read_metadata(path: Path, sidecar_of: Path = None, mtime: float = None):
             if ex.get(0x0112) in (5, 6, 7, 8):
                 out["width"], out["height"] = out["height"], out["width"]
     except Exception as e:
+        if isinstance(e, OSError) and e.errno is not None:
+            raise
         out["status"] = "unreadable"
         out["detail"] = f"{type(e).__name__}: {e}"[:200]
     side = _sidecar_time(sidecar_of or path)

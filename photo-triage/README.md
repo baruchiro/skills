@@ -1,6 +1,6 @@
 # photo-triage
 
-Cull a big folder of photos in chat. The assistant imports the folder, finds exact duplicates, blurry shots and near-identical groups, shows one group at a time with a contact sheet, and records what you keep or skip. Everything runs locally: no accounts, no network, and your original photos are never changed.
+Cull a big folder of photos in chat. The assistant imports the folder, finds exact duplicates, blurry shots and near-identical groups, shows one group at a time with a contact sheet, and records what you keep or skip. Everything runs locally: no accounts, no uploads, and your original photos are never changed. The only network use is the one-time `pip install` of Pillow and numpy on first setup (offline machines need those packages cached).
 
 ## Install
 
@@ -31,11 +31,12 @@ An optional month-by-month workflow built on this tool is in [docs/PROCESS.md](d
 
 ## Command line
 
-The tool can also be used without the assistant. Every command prints JSON.
+The tool can also be used without the assistant. Every command prints JSON. Run these from the plugin root (the folder that contains `requirements.txt` and `photocull/`; `${CLAUDE_PLUGIN_ROOT}` in Claude Code). All commands use the state folder from `$PHOTOCULL_STATE` (default `~/photo-cull-state`); pass `--state DIR` before the command name to every command if you want another one.
 
 ```
+cd /path/to/photo-triage
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m photocull --state ~/photo-cull-state ingest ~/Downloads/photos
+.venv/bin/python -m photocull ingest ~/Downloads/photos
 .venv/bin/python -m photocull analyze
 .venv/bin/python -m photocull next                          # one group + contact sheet image
 .venv/bin/python -m photocull decide GROUP --keep 1,3 --skip 2 --undecided 4

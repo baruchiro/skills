@@ -157,6 +157,35 @@ class TestIngest(Base):
             c = ing.ingest(st, self.dl)
             self.assertEqual(c["new_assets"], 1)
 
+    def test_transient_probe_error_is_an_ingest_error_not_unreadable(self):
+        orig = Image.open
+        calls = []
+        def flaky(*a, **k):
+            if not calls:
+                calls.append(1)
+                raise OSError(5, "I/O error")
+            return orig(*a, **k)
+        Image.open = flaky
+        try:
+            with Store(self.state) as st:
+                c = ing.ingest(st, self.dl)
+                self.assertEqual(c["errors"], 1)
+                self.assertEqual(st.db.execute(
+                    "SELECT COUNT(*) FROM assets WHERE status='unreadable'").fetchone()[0], 1)
+        finally:
+            Image.open = orig
+        with Store(self.state) as st:
+            self.assertEqual(ing.ingest(st, self.dl)["errors"], 0)
+            self.assertEqual(st.db.execute("SELECT COUNT(*) FROM assets").fetchone()[0], 15)
+
+    def test_cli_usage_errors_are_json(self):
+        rc, err = self.cli("decide")
+        self.assertEqual(rc, 2)
+        self.assertIn("error", err)
+        rc, err = self.cli("nonsense")
+        self.assertEqual(rc, 2)
+        self.assertIn("error", err)
+
     def test_refuses_nested_state_dir(self):
         with Store(self.dl / "state") as st:
             with self.assertRaises(UserError):
@@ -251,6 +280,11 @@ class TestAnalyze(Base):
         with Store(self.state) as st:
             n, _ = an.analyze_assets(st)
             self.assertEqual(n, 13)
+
+    def test_blur_threshold_is_read_from_group_algo(self):
+        self.assertEqual(an.blur_threshold_of(f"{an.ALGO}:d6:b100.0:s12"), 100.0)
+        self.assertEqual(an.blur_threshold_of(None), an.DEFAULT_BLUR_THRESHOLD)
+        self.assertEqual(an.blur_threshold_of(f"{an.ALGO}:d6:bx:s12"), an.DEFAULT_BLUR_THRESHOLD)
 
     def test_flat_image_gets_no_hash(self):
         self.assertIsNone(an.phash(__import__("numpy").full((64, 64), 128.0)))
@@ -361,6 +395,21 @@ class TestSession(Base):
         rc, err = self.cli("backup", str(self.state / "index.sqlite3"))
         self.assertEqual(rc, 2)
         rc, err = self.cli("backup", str(self.state / "index.sqlite3-wal"))
+        self.assertEqual(rc, 2)
+
+    def test_backup_refuses_source_folder_and_leaves_no_temp_files(self):
+        self.prep()
+        rc, err = self.cli("backup", str(self.dl / "index.sqlite3"))
+        self.assertEqual(rc, 2)
+        bk = Path(self.tmp.name) / "bk"
+        rc, b = self.cli("backup", str(bk / "index.sqlite3"))
+        self.assertEqual(rc, 0)
+        self.assertEqual([p.name for p in bk.iterdir()], ["index.sqlite3"])
+
+    def test_reversed_range_position_is_a_json_error(self):
+        self.prep()
+        rc, g = self.cli("next", "--kind", "similar")
+        rc, err = self.cli("decide", g["group"], "--keep", "0-2")
         self.assertEqual(rc, 2)
 
     def test_projects_are_independent(self):

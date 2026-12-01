@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import tempfile
 import time
 from pathlib import Path
 
@@ -170,18 +171,30 @@ class Store:
         return undone_ids
 
     def backup(self, dest):
-        dest = Path(dest)
-        tmp = dest.with_suffix(".tmp")
+        dest = Path(dest).resolve()
         live = {(self.dir / name).resolve()
                 for name in ("index.sqlite3", "index.sqlite3-wal", "index.sqlite3-shm")}
-        if dest.resolve() in live or tmp.resolve() in live:
+        if dest in live:
             raise UserError("backup destination must not be the live index or its WAL/SHM files")
+        for r in self.db.execute("SELECT DISTINCT source_dir FROM batches"):
+            sd = Path(r[0])
+            if dest == sd or sd in dest.parents:
+                raise UserError("backup destination must not be inside a source photo folder")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        out = sqlite3.connect(tmp)
-        with out:
-            self.db.backup(out)
-        out.close()
-        os.replace(tmp, dest)
+        fd, name = tempfile.mkstemp(dir=dest.parent, prefix=dest.name + ".", suffix=".tmp")
+        os.close(fd)
+        tmp = Path(name)
+        try:
+            out = sqlite3.connect(tmp)
+            try:
+                with out:
+                    self.db.backup(out)
+            finally:
+                out.close()
+            os.replace(tmp, dest)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         return dest
 
 
