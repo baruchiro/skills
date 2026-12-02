@@ -281,6 +281,25 @@ class TestAnalyze(Base):
             n, _ = an.analyze_assets(st)
             self.assertEqual(n, 13)
 
+    def test_transient_error_during_forced_analysis_is_retried_by_next_run(self):
+        with Store(self.state) as st:
+            ing.ingest(st, self.dl)
+            an.analyze_assets(st)
+        orig = an.load_gray
+        def flaky(path):
+            raise OSError(5, "I/O error")
+        an.load_gray = flaky
+        try:
+            with Store(self.state) as st:
+                n, bad = an.analyze_assets(st, force=True)
+                self.assertEqual(n, 0)
+                self.assertGreater(bad, 0)
+        finally:
+            an.load_gray = orig
+        with Store(self.state) as st:
+            n, _ = an.analyze_assets(st)
+            self.assertEqual(n, bad)
+
     def test_blur_threshold_is_read_from_group_algo(self):
         self.assertEqual(an.blur_threshold_of(f"{an.ALGO}:d6:b100.0:s12"), 100.0)
         self.assertEqual(an.blur_threshold_of(None), an.DEFAULT_BLUR_THRESHOLD)
@@ -406,11 +425,36 @@ class TestSession(Base):
         self.assertEqual(rc, 0)
         self.assertEqual([p.name for p in bk.iterdir()], ["index.sqlite3"])
 
-    def test_reversed_range_position_is_a_json_error(self):
+    def test_out_of_range_start_position_is_a_json_error(self):
         self.prep()
         rc, g = self.cli("next", "--kind", "similar")
         rc, err = self.cli("decide", g["group"], "--keep", "0-2")
         self.assertEqual(rc, 2)
+
+    def test_descending_and_oversized_ranges_are_json_errors(self):
+        self.prep()
+        rc, g = self.cli("next", "--kind", "similar")
+        rc, err = self.cli("decide", g["group"], "--keep", "3-1", "--rest", "skip")
+        self.assertEqual(rc, 2)
+        rc, err = self.cli("decide", g["group"], "--keep", "1-1000000000")
+        self.assertEqual(rc, 2)
+
+    def test_backup_keeps_sibling_tmp_file_and_cleans_up_after_failure(self):
+        self.prep()
+        bk = Path(self.tmp.name) / "bk"
+        bk.mkdir()
+        sibling = bk / "index.sqlite3.tmp"
+        sibling.write_bytes(b"keep me")
+        rc, b = self.cli("backup", str(bk / "index.sqlite3"))
+        self.assertEqual(rc, 0)
+        self.assertEqual(sibling.read_bytes(), b"keep me")
+        blocked = bk / "blocked"
+        (blocked / "inner").mkdir(parents=True)
+        with Store(self.state) as st:
+            with self.assertRaises(OSError):
+                st.backup(blocked)
+        self.assertEqual(sorted(p.name for p in bk.iterdir()),
+                         ["blocked", "index.sqlite3", "index.sqlite3.tmp"])
 
     def test_projects_are_independent(self):
         self.prep()

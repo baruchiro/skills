@@ -80,6 +80,9 @@ def analyze_assets(store, force=False):
         except Exception as e:
             bad += 1
             if isinstance(e, OSError) and e.errno is not None:
+                with store.tx():
+                    db.execute("UPDATE assets SET analysis_version=0 "
+                               "WHERE id=? AND analysis_version IS NOT NULL", (r["id"],))
                 continue  # transient I/O failure: asset stays 'ok' and the next run retries it
             with store.tx():
                 db.execute("UPDATE assets SET status='unreadable',status_detail=? WHERE id=?",
