@@ -16,6 +16,7 @@ import evrit_search
 import modan_search
 import steimatzky_search
 import tzomet_search
+import ybook_search
 
 
 class FakeReader:
@@ -202,6 +203,52 @@ class ModanTests(unittest.TestCase):
         blocked = modan_search.search('x', 'title', 1, FakeReader([web.BlockedError('challenge')]))
         self.assertFalse(blocked['complete'])
         self.assertEqual(blocked['products'], [])
+        self.assertIn('BlockedError', blocked['errors'][0])
+
+
+def ybook_card(pid, title, price, old=None, author=None):
+    who = f'<span class="visually-hidden">ספק:</span><div class="caption-with-letter-spacing light">{author}</div>' if author else ''
+    prices = (f'<s class="price-item price-item--regular"> ₪{old} </s><span class="price-item price-item--sale price-item--last"> ₪{price} </span>'
+              if old else f'<span class="price-item price-item--regular"> ₪{price} </span>')
+    return (f'<li class="grid__item"><div><h3 class="card__heading"><a href="/products/{pid}?_pos=1">{title}</a></h3>'
+            f'<h3 class="card__heading h5 trr"><a href="/products/{pid}?_pos=1"> {title} </a></h3>'
+            f'<div class="card-information">{who}<div class="price">{prices}</div></div></div></li>')
+
+
+def ybook_product(author, availability, price):
+    return ('<script type="application/ld+json">{"@type": "Product", "name": "x", "brand": {"@type": "Brand", "name": "%s"}, '
+            '"offers": [{"@type": "Offer", "availability": "http://schema.org/%s", "price": %s}]}</script>' % (author, availability, price))
+
+
+class YbookTests(unittest.TestCase):
+    def test_title_search_verifies_exact_match_and_leaves_others_unknown(self):
+        page = ('<ul>' + ybook_card(1, 'ספר דמיוני', '40.00', '98.00') + ybook_card(2, 'ספר קרוב', '40.00', '98.00') + '</ul>')
+        reader = FakeReader([page, ybook_product('כותבת נעמי', 'OutOfStock', 40.0)])
+        result = ybook_search.search('ספר דמיוני', 'title', 3, reader)
+        self.assertTrue(result['complete'])
+        first, second = result['products']
+        self.assertEqual((first['formats'][0]['price'], first['formats'][0]['old_price']), (40.0, 98.0))
+        self.assertEqual((first['availability'], first['authors'], first['exact_match']), ('OutOfStock', ['כותבת נעמי'], True))
+        self.assertEqual((second['availability'], second['exact_match']), ('unknown', False))
+        self.assertIn('/search?q=', reader.urls[0])
+        self.assertTrue(reader.urls[1].endswith('/products/1'))
+
+    def test_author_search_uses_exact_vendor_filter_and_follows_next_page(self):
+        first = '<ul>' + ybook_card(1, 'א', '40.00', '98.00', 'כותבת נעמי') + '</ul><a href="?page=2">'
+        second = '<ul>' + ybook_card(2, 'ב', '40.00', '98.00', 'כותבת נעמי') + '</ul>'
+        reader = FakeReader([first, second])
+        result = ybook_search.search('כותבת נעמי', 'author', 3, reader)
+        self.assertEqual((result['count'], result['complete']), (2, True))
+        self.assertTrue(all(p['exact_match'] for p in result['products']))
+        self.assertIn('filter.p.vendor=', reader.urls[0])
+        self.assertTrue(reader.urls[1].endswith('&page=2'))
+
+    def test_unknown_author_is_incomplete_not_absence_and_challenge_is_blocked(self):
+        empty = ybook_search.search('אין כזה', 'author', 1, FakeReader(['<ul></ul>']))
+        self.assertFalse(empty['complete'])
+        self.assertIn('not proof of absence', empty['errors'][0])
+        blocked = ybook_search.search('x', 'title', 1, FakeReader([web.BlockedError('challenge')]))
+        self.assertFalse(blocked['complete'])
         self.assertIn('BlockedError', blocked['errors'][0])
 
 

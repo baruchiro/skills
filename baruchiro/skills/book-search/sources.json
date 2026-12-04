@@ -47,5 +47,12 @@
     "capability": "scripted_search",
     "script": "scripts/modan_search.py",
     "reference": "references/modan.md"
+  },
+  "ybook": {
+    "name": "ידיעות ספרים / Yedioth Books (ybook)",
+    "entry_url": "https://www.ybook.co.il/",
+    "capability": "scripted_search",
+    "script": "scripts/ybook_search.py",
+    "reference": "references/ybook.md"
   }
 }

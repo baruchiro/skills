@@ -1,7 +1,7 @@
 ---
 name: book-search
 description: "Use when checking books across online stores."
-version: 0.2.3
+version: 0.2.4
 author: Baruch Odem (baruchiro), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -19,6 +19,7 @@ Find books across user-selected sources using the same layout and read-only proc
 - For e-vrit digital format and the public-library marker, use [its own reference](references/evrit.md). Digital format and eligibility are separate.
 - For Modan, load [the Modan search and product procedure](references/modan.md) before searching. Verify the rendered selling price separately from availability.
 - For סטימצקי / Steimatzky, load [the Steimatzky search and product procedure](references/steimatzky.md) before searching. Keep print and digital formats and their prices separate; online prices are not valid in branches.
+- For ybook.co.il (Yedioth Books, Hanukkah sale), load [the ybook procedure](references/ybook.md). Title search is fuzzy: use `exact_match`; author mode needs the store's exact author spelling; availability comes only from the product page.
 - No checkout, reservation, borrowing, access-control bypass or scheduled crawling.
 
 ## Reporting style
@@ -48,7 +49,7 @@ python3 "SKILL_DIR/scripts/overdrive_search.py" "BOOK_TITLE" --mode title
 python3 "SKILL_DIR/scripts/storytel_search.py" "AUTHOR_NAME" --mode author --max-pages 3
 ```
 
-Replace the source prefix with rebooks, evrit, modan, steimatzky, tzomet, overdrive or storytel. Run both title and author queries for each requested source. Use --output with a user-selected path outside the package. On Windows use py -3 instead of python3. JSON and exit status follow one common contract described in the central list. A manual_required result is an explicit unperformed-search handoff to the source reference, not an empty search result.
+Replace the source prefix with rebooks, evrit, modan, steimatzky, tzomet, ybook, overdrive or storytel. Run both title and author queries for each requested source. Use --output with a user-selected path outside the package. On Windows use py -3 instead of python3. JSON and exit status follow one common contract described in the central list. A manual_required result is an explicit unperformed-search handoff to the source reference, not an empty search result.
 
 ## Procedure
 1. Read the user-provided list, not historical results. Do not assume a notes app, location or wishlist path. Exclude cancelled/completed items only on explicit list evidence; verify image-only titles visually. Preserve requested language, edition, volume and purchase location. Completion: each distinct requested item is listed.
@@ -66,4 +67,4 @@ Replace the source prefix with rebooks, evrit, modan, steimatzky, tzomet, overdr
 - No universal adapter, background monitoring, anti-bot bypass or automatic alias learning is shipped.
 
 ## Verification
-Through `terminal`, run `python3 "SKILL_DIR/scripts/test_rebooks_search.py"` (20 offline helper regressions) and `python3 -m unittest discover -s "SKILL_DIR/tests" -v` (57 package/source/catalog/store checks: common CLI/registry, store-search parsers and block handling, preserved API/verifier, parsers/network/pagination and documentation; no personal account or automated browser tests). On Windows PowerShell, use `py -3` in place of `python3`. Run title and author searches live only when access permits; counts are not fixed. Failures/timeouts are errors, not absence. Before reporting stock, perform step 6 independently. See README for clean extraction checks and tested platform limits.
+Through `terminal`, run `python3 "SKILL_DIR/scripts/test_rebooks_search.py"` (20 offline helper regressions) and `python3 -m unittest discover -s "SKILL_DIR/tests" -v` (60 package/source/catalog/store checks: common CLI/registry, store-search parsers and block handling, preserved API/verifier, parsers/network/pagination and documentation; no personal account or automated browser tests). On Windows PowerShell, use `py -3` in place of `python3`. Run title and author searches live only when access permits; counts are not fixed. Failures/timeouts are errors, not absence. Before reporting stock, perform step 6 independently. See README for clean extraction checks and tested platform limits.
