@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Add ybook.co.il (Yedioth Books) as an eighth source: search script (title search with product-page price and availability for exact matches; author search through the exact-author catalog filter), browser fallback procedure and offline tests. A Cloudflare challenge is reported as blocked, not bypassed.
+
 ## 0.2.3
 
 - Use one sources.json registry and identical per-source reference/search-script layout for all seven sources; split OverDrive and Storytel into independent source implementations with shared internal transport only.

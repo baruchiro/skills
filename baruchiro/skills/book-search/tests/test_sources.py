@@ -17,7 +17,7 @@ import _search_common as common
 class SourceStructureTests(unittest.TestCase):
     def test_every_target_has_matching_reference_and_script(self):
         registry = common.sources()
-        self.assertEqual(set(registry), {'rebooks','evrit','modan','steimatzky','tzomet','overdrive','storytel'})
+        self.assertEqual(set(registry), {'rebooks','evrit','modan','steimatzky','tzomet','overdrive','storytel','ybook'})
         index = (ROOT/'references/providers.md').read_text(encoding='utf-8')
         for source, item in registry.items():
             self.assertEqual(item['script'], f'scripts/{source}_search.py')
