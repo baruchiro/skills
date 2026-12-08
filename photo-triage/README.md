@@ -35,7 +35,8 @@ The tool can also be used without the assistant. Every command prints JSON. Run 
 
 ```
 cd /path/to/photo-triage
-python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
+PY=$(for c in python3.13 python3.12 python3.11 python3; do command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 11))' && { echo "$c"; break; }; done)
+"$PY" -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m photocull ingest ~/Downloads/photos
 .venv/bin/python -m photocull analyze
 .venv/bin/python -m photocull next                          # one group + contact sheet image
