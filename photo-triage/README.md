@@ -11,7 +11,7 @@ Cull a big folder of photos in chat. The assistant imports the folder, finds exa
 
 ## Requirements
 
-* Python 3 with `venv` (on Debian/Ubuntu: `python3-venv`).
+* Python 3.11 or later with `venv` (on Debian/Ubuntu: `python3-venv`). Pillow 13 does not install on 3.10 or earlier.
 * Pillow and numpy. The skill creates `~/.photocull-venv` and installs `requirements.txt` there on first use; set `PHOTOCULL_VENV` to use another location.
 * Disk space for the state folder: it keeps one copy of every imported photo (about the size of the source folder).
 * HEIC/RAW files are stored but cannot be reviewed (no codec); videos and other files are ignored.
@@ -35,7 +35,7 @@ The tool can also be used without the assistant. Every command prints JSON. Run 
 
 ```
 cd /path/to/photo-triage
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m photocull ingest ~/Downloads/photos
 .venv/bin/python -m photocull analyze
 .venv/bin/python -m photocull next                          # one group + contact sheet image

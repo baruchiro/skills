@@ -10,7 +10,7 @@ Conversational photo culling with the local `photocull` tool. Everything runs on
 ## Setup (once per machine)
 
 1. `PLUGIN` = two directories above this `SKILL.md` (`${CLAUDE_PLUGIN_ROOT}` in Claude Code). It contains `photocull/` and `requirements.txt`.
-2. Python environment: `VENV` = `$PHOTOCULL_VENV`, default `~/.photocull-venv`. If `$VENV/bin/python` is missing, run `python3 -m venv "$VENV" && "$VENV/bin/pip" install -r "$PLUGIN/requirements.txt"`. If that fails, report the exact error and stop; do not fall back to another interpreter.
+2. Python environment: `VENV` = `$PHOTOCULL_VENV`, default `~/.photocull-venv`. If `$VENV/bin/python` is missing, pick the first of `python3.13`, `python3.12`, `python3.11`, `python3` that reports version 3.11 or later (Pillow 13 requires it), then run `<that interpreter> -m venv "$VENV" && "$VENV/bin/pip" install -r "$PLUGIN/requirements.txt"`. If none is 3.11 or later, or the install fails, report the exact error and stop; do not fall back to another interpreter.
 3. Run every command as `PYTHONPATH="$PLUGIN" "$VENV/bin/python" -m photocull --state "$STATE" <command>`. Below this is written `photocull <command>`.
 
 ## Decide the folders before touching anything
